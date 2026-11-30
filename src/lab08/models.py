@@ -2,7 +2,7 @@ from datetime import date
 
 STUDENT_FIELDS = ("fio", "birthdate", "group", "gpa")
 
-#вспомогательные функции проверки отдельных полей, вызываются внутри validate_student
+#вспомогательные функции проверки отдельных полей вызываются внутри validate_student
 
 def _check_str(name, value):
     if not isinstance(value, str) or not value.strip():
@@ -12,7 +12,7 @@ def _check_str(name, value):
 def _check_birthdate(value):
     if not isinstance(value, str):
         raise ValueError(f"birthdate: ожидается строка YYYY-MM-DD, получено {value!r}")
-    # fromisoformat в Python 3.11+ принимает и "20070514", поэтому формат проверяем явно
+    # fromisoformat в Python 3.11+ принимает и "20070514", поэтому:
     if len(value) != 10 or value[4] != "-" or value[7] != "-":
         raise ValueError(f"birthdate: {value!r} не соответствует формату YYYY-MM-DD")
     try:
@@ -24,7 +24,7 @@ def _check_birthdate(value):
 
 
 def _check_gpa(value):
-    # bool — подкласс int, поэтому отсекаем его отдельно
+    # bool — подкласс int, поэтому отсекаем его отдельно:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ValueError(f"gpa: ожидается число, получено {value!r}")
     if not (0 <= value <= 5):
@@ -50,8 +50,8 @@ def validate_student(rec):
 
 def make_student(fio, birthdate, group, gpa):
     rec = {"fio": fio, "birthdate": birthdate, "group": group, "gpa": gpa}
-    validate_student(rec)          # вся логика проверок в одном месте
-    rec["gpa"] = float(gpa)        # int допустим, но храним float
+    validate_student(rec)          # вся логика проверок
+    rec["gpa"] = float(gpa)        # int ок, но храним флоат, чтоб потом при сравнении не вылетел фолс
     return rec
 
 
