@@ -7,7 +7,7 @@ STUDENT_FIELDS = ("fio", "birthdate", "group", "gpa")
 def _check_str(name, value):
     if not isinstance(value, str) or not value.strip():
         raise ValueError(f"{name}: ожидается непустая строка, получено {value!r}")
-
+ 
 
 def _check_birthdate(value):
     if not isinstance(value, str):
@@ -87,13 +87,35 @@ def student_to_dict(rec):
 
 
 def student_from_dict(d):
+    """Создать запись студента из словаря.
+
+    Если gpa пришёл строкой (например, из CSV), он приводится к float
+    до валидации. Числовой gpa (например, из JSON) остаётся как есть.
+
+    Args:
+        d: словарь с ключами fio, birthdate, group, gpa.
+
+    Returns:
+        dict: валидная запись студента.
+
+    Raises:
+        ValueError: если d не словарь, в нём нет нужных ключей,
+            gpa нельзя преобразовать в число или запись не проходит
+            валидацию.
+    """
     if not isinstance(d, dict):
         raise ValueError(f"ожидался словарь, получено {type(d).__name__}")
     missing = [k for k in STUDENT_FIELDS if k not in d]
     if missing:
         raise ValueError(f"в записи нет ключей: {missing}")
-    # берём ровно нужные ключи; gpa приводится к float внутри make_student
-    return make_student(d["fio"], d["birthdate"], d["group"], d["gpa"])
+    gpa = d["gpa"]
+    if isinstance(gpa, str):  # из CSV все значения приходят строками
+        try:
+            gpa = float(gpa)
+        except ValueError:
+            raise ValueError(f"gpa: ожидается число, получено {gpa!r}")
+    # берём ровно нужные ключи
+    return make_student(d["fio"], d["birthdate"], d["group"], gpa)
 
 
 #★ дополнительное задание
