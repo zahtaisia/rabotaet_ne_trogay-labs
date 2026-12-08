@@ -31,7 +31,7 @@ def ensure_storage(path):
 def load_students(path):
     """Прочитать всех студентов из CSV-файла.
 
-    Каждая строка преобразуется функцией student_from_dict из ЛР8
+    Каждая строка преобразуется функцией student_from_dict 
     (gpa из строки становится float, затем идёт валидация).
 
     Args:
@@ -58,7 +58,7 @@ def save_students(path, students):
     """Перезаписать файл хранилища целиком, безопасно.
 
     Данные сначала пишутся во временный файл рядом с оригиналом,
-    затем временный файл атомарно заменяет оригинал. Если запись
+    затем временный файл атомарно (те целиком или никак вообще) заменяет оригинал. Если запись
     прервётся, исходный файл останется нетронутым.
 
     Args:
@@ -160,30 +160,27 @@ def remove_student(path, fio):
 def update_student(path, fio, **fields):
     """Обновить поля первой записи с указанным ФИО.
 
-    Результат обновления валидируется; при ошибке файл не меняется.
-    Переименование в уже занятое ФИО запрещено.
+    ФИО служит ключом поиска, поэтому менять его нельзя: допустимы поля
+    birthdate, group и gpa. Результат обновления валидируется; при ошибке
+    файл не меняется.
 
     Args:
         path: путь к CSV-файлу.
         fio: ФИО студента, которого нужно обновить.
-        **fields: новые значения полей (fio, birthdate, group, gpa).
+        **fields: новые значения полей (birthdate, group, gpa).
 
     Returns:
         bool: True, если запись найдена и обновлена, иначе False.
 
     Raises:
         KeyError: если переданы неизвестные поля (до чтения файла).
-        ValueError: если обновлённая запись не проходит валидацию
-            или новое ФИО уже занято.
+        ValueError: если обновлённая запись не проходит валидацию.
     """
-    unknown = [k for k in fields if k not in HEADER]
+    allowed = [k for k in HEADER if k != "fio"]
+    unknown = [k for k in fields if k not in allowed]
     if unknown:
-        raise KeyError(f"неизвестные поля {unknown}, допустимые: {HEADER}")
+        raise KeyError(f"неизвестные поля {unknown}, допустимые: {allowed}")
     students = load_students(path)
-    new_fio = fields.get("fio")
-    if new_fio is not None and new_fio != fio:
-        if any(s["fio"] == new_fio for s in students):
-            raise ValueError(f"студент с ФИО {new_fio!r} уже есть в базе")
     for i, s in enumerate(students):
         if s["fio"] == fio:
             new = dict(s)
