@@ -55,20 +55,24 @@ def load_students(path):
 
 
 def save_students(path, students):
-    """Перезаписать файл хранилища целиком.
+    """Перезаписать файл хранилища целиком, безопасно.
 
-    CSV не умеет менять одну строку на месте, поэтому изменяющие операции
-    сохраняют весь список заново.
+    Данные сначала пишутся во временный файл рядом с оригиналом,
+    затем временный файл атомарно заменяет оригинал. Если запись
+    прервётся, исходный файл останется нетронутым.
 
     Args:
         path: путь к CSV-файлу.
         students: список словарей-студентов для записи.
     """
     ensure_storage(path)
-    with open(path, "w", newline="", encoding="utf-8") as f:
+    path = Path(path)
+    tmp = path.with_name(path.name + ".tmp")
+    with tmp.open("w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=HEADER)
         writer.writeheader()
         writer.writerows(students)
+    tmp.replace(path)
 
 
 def add_student(path, student):
@@ -120,9 +124,10 @@ def list_students(path, sort_by=None):
         f"sort_by: ожидалось None, 'fio' или 'gpa', получено {sort_by!r}"
     )
 
-
 def find_students(path, substr):
     """Найти студентов, у которых substr входит в ФИО (без учёта регистра).
+
+    Сравнение через casefold(), он корректнее lower() для разных языков.
 
     Args:
         path: путь к CSV-файлу.
@@ -131,9 +136,8 @@ def find_students(path, substr):
     Returns:
         list[dict]: подходящие записи (пустой список, если никого нет).
     """
-    needle = substr.lower()
-    return [s for s in load_students(path) if needle in s["fio"].lower()]
-
+    needle = substr.casefold()
+    return [s for s in load_students(path) if needle in s["fio"].casefold()]
 
 def remove_student(path, fio):
     """Удалить всех студентов с указанным ФИО.
@@ -168,13 +172,13 @@ def update_student(path, fio, **fields):
         bool: True, если запись найдена и обновлена, иначе False.
 
     Raises:
-        KeyError: если передано неизвестное поле.
+        KeyError: если переданы неизвестные поля (до чтения файла).
         ValueError: если обновлённая запись не проходит валидацию
             или новое ФИО уже занято.
     """
-    for key in fields:
-        if key not in HEADER:
-            raise KeyError(f"неизвестное поле: {key!r}")
+    unknown = [k for k in fields if k not in HEADER]
+    if unknown:
+        raise KeyError(f"неизвестные поля {unknown}, допустимые: {HEADER}")
     students = load_students(path)
     new_fio = fields.get("fio")
     if new_fio is not None and new_fio != fio:
